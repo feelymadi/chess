@@ -13,7 +13,7 @@ import static java.lang.Math.abs;
 
 public class ChessClient {
 
-    public static void main(String[] args) {
+    public static void main(String[] args) throws ResponseException {
         ServerFacade facade = new ServerFacade(8080);
         Scanner scanner = new Scanner(System.in);
         System.out.print("Welcome to CHESS! type Help to get started.\n");
@@ -68,7 +68,9 @@ public class ChessClient {
 
                 // PLAY GAME REQUEST
                 if (command.equals("join") && state == State.SIGNED_IN) {
-                    playRequest(facade, inputs, authToken);
+                    StateAuthRecord result = playRequest(facade, inputs, authToken);
+                    state = result.state();
+                    authToken = result.authToken();
                 } else if (command.equals("join") && state == State.SIGNED_OUT) {
                     // state error catch
                     System.out.println("You are logged out. " +
@@ -215,7 +217,7 @@ public class ChessClient {
         }
     }
 
-    private static void playRequest (ServerFacade facade, String[] inputs, String authToken){
+    private static StateAuthRecord playRequest (ServerFacade facade, String[] inputs, String authToken){
         if (inputs.length == 3 && (formated(inputs[2]).equals("white") || formated(inputs[2]).equals("black"))) {
 
             // initialize values
@@ -244,22 +246,27 @@ public class ChessClient {
 
                 if (playerColor.equals("WHITE")){
                     drawer.drawBoard(game.getBoard(), ChessGame.TeamColor.WHITE);
+                    return new StateAuthRecord(State.IN_GAME, authToken);
                 } else {
                     drawer.drawBoard(game.getBoard(), ChessGame.TeamColor.BLACK);
+                    return new StateAuthRecord(State.IN_GAME, authToken);
                 }
 
             } catch (NumberFormatException | IndexOutOfBoundsException e) {
                 System.out.println("Invalid game number. " +
                         "Please enter an integer in this format join <ID> [WHITE|BLACK]");
                 listRequest(facade, authToken);
+                return new StateAuthRecord(State.SIGNED_IN, authToken);
             } catch (ResponseException e) {
                 System.out.println(e.getMessage());
+                return new StateAuthRecord(State.SIGNED_IN, authToken);
             }
 
         } else {
             // input error catch
             System.out.println("You didn't provide the correct inputs to join a game, " +
                     "please try again in this format join <ID> [WHITE|BLACK]");
+            return new StateAuthRecord(State.SIGNED_IN, authToken);
         }
     }
 
