@@ -105,6 +105,18 @@ public class ChessClient {
                     System.out.print(signedInHelpMenu);
                 }
 
+                // CLEAR REQUEST DEBUG ONLY
+                if (command.equals("clear")) {
+                    try {
+                        facade.clearAll();
+                    } catch (ResponseException e) {
+                        System.out.print("cache cleared");
+                    }
+                    state = State.SIGNED_OUT;
+                    authToken = null;
+                    break;
+                }
+
                 // QUIT REQUEST (disregards state)
                 if (command.equals("quit")) {
                     state = State.SIGNED_OUT;
@@ -313,7 +325,7 @@ public class ChessClient {
     }
 
 
-    public static final String[] validInputs = {"help", "quit", "login", "register", "logout", "create", "list", "join", "observe"};
+    public static final String[] validInputs = {"help", "quit", "login", "register", "logout", "create", "list", "join", "observe", "clear"};
 
     public static final String signedOutHelpMenu = """
             to create an account - register <USERNAME> <PASSWORD> <EMAIL>
