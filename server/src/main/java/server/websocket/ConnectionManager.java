@@ -3,48 +3,78 @@ package server.websocket;
 import java.io.IOException;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+
+import model.GameInfo;
 import websocket.messages.ServerMessage;
 import com.google.gson.Gson;
 import java.util.Set;
 
 /**
- * Tracks which visitor is on each connection and broadcasts notifications to them.
+ * Tracks which player is on which game and broadcasts notifications to them.
  * Broadcasting is best effort: a failed connection is dropped and never stops the others.
  */
 public class ConnectionManager {
-    private final Map<Integer, Set<Connection>> games =
-            new ConcurrentHashMap<>();
 
-    public void add(Connection connection, String visitorName) {
-        visitors.put(connection, visitorName);
+    // set prevents duplicates
+    private final Map<Integer, Set<Connection>> games = new ConcurrentHashMap<>();
+
+    public void add(Integer gameID, Connection connection) {
+        // create index if absent before accessing set and adding connection
+        games.putIfAbsent(gameID, ConcurrentHashMap.newKeySet());
+        games.get(gameID).add(connection);
     }
 
     /**
      * @return the visitor's name, or null if the connection never entered
      */
-    public String remove(Connection connection) {
-        return visitors.remove(connection);
+    public void remove(Integer gameID, Connection connection) {
+        if (games.containsKey(gameID)) {
+            games.get(gameID).remove(connection);
+        }
     }
 
-    public void broadcastAll(Notification notification) {
-        broadcastAll(null, notification);
+    // true broadcast to all no exceptions
+    public void broadcastAll(Integer gameID, ServerMessage message) {
+        broadcastAll(gameID, null, message);
     }
 
-    public void broadcastAll(Connection excludeConnection, Notification notification) {
-        String msg = notification.toJson();
-        for (Connection connection : visitors.keySet()) {
+    public void broadcastAll(Integer gameID, Connection excludeConnection, ServerMessage message) {
+        String msg = message.toJson();
+        Set<Connection> connections = games.get(gameID);
+
+        if (connections == null) {
+            return;
+        }
+
+        for (Connection connection : connections) {
             if (connection.equals(excludeConnection)) {
                 continue;
             }
             if (!connection.isOpen()) {
-                visitors.remove(connection);
+                remove(gameID, connection);
                 continue;
             }
             try {
                 connection.send(msg);
             } catch (IOException ex) {
-                visitors.remove(connection);
+                remove(gameID, connection);
             }
         }
     }
+
+    // send to one connection
+    public void sendOne(Connection connection, ServerMessage message) {
+        String msg = message.toJson();
+
+        if (connection.isOpen()) {
+            try {
+                connection.send(msg);
+            } catch (IOException ex) {
+                return;
+            }
+
+        }
+
+    }
+
 }

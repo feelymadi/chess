@@ -1,5 +1,7 @@
 package websocket.messages;
 
+import com.google.gson.Gson;
+
 import java.util.Objects;
 
 /**
@@ -9,6 +11,7 @@ import java.util.Objects;
  * methods.
  */
 public class ServerMessage {
+    private static final Gson GSON = new Gson();
     ServerMessageType serverMessageType;
 
     public enum ServerMessageType {
@@ -40,4 +43,13 @@ public class ServerMessage {
     public int hashCode() {
         return Objects.hash(getServerMessageType());
     }
+
+    public String toJson() {
+        return GSON.toJson(this);
+    }
+
+    public String toString() {
+        return toJson();
+    }
+
 }
