@@ -1,6 +1,7 @@
 package server.websocket;
 
 import chess.ChessGame;
+import chess.InvalidMoveException;
 import com.google.gson.Gson;
 import dataaccess.AuthDAO;
 import dataaccess.DataAccessException;
@@ -95,10 +96,88 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         }
     }
 
-    public enum ConnectionType {
-        WHITE_PLAYER,
-        BLACK_PLAYER,
-        OBSERVER
+    // MAKE MOVE
+    private void makeMove(MakeMoveCommand command, Connection connection) {
+        try {
+            // validate auth token
+            AuthData auth = authDAO.getAuth(command.getAuthToken());
+            if (auth == null) {
+                connections.sendOne(connection, new ErrorMessage("Error: Unauthorized"));
+                return;
+            }
+
+            // retrieve game
+            GameData game = gameDAO.getGame(command.getGameID());
+            if (game == null) {
+                connections.sendOne(connection, new ErrorMessage("Error: Game does not exist"));
+                return;
+            }
+
+            // find player role
+            ConnectionType connectionType = findPlayerConnectionType (auth, game);
+
+            // check for observer
+            if (connectionType == ConnectionType.OBSERVER) {
+                connections.sendOne(connection,
+                        new ErrorMessage("Error: Observers cannot make moves"));
+                return;
+            }
+
+            // check game state
+            if (game.game().isGameOver()) {
+                connections.sendOne(connection, new ErrorMessage("Error: Game Already Over. No Moves can be made."));
+                return;
+            }
+
+            // check turn
+            ChessGame.TeamColor currentTurn = game.game().getTeamTurn();
+            if (connectionType == ConnectionType.WHITE_PLAYER && currentTurn == ChessGame.TeamColor.BLACK) {
+                connections.sendOne(connection, new ErrorMessage("Error: Moving out of turn"));
+                return;
+            } else if (connectionType == ConnectionType.BLACK_PLAYER && currentTurn == ChessGame.TeamColor.WHITE) {
+                connections.sendOne(connection, new ErrorMessage("Error: Moving out of turn"));
+                return;
+            }
+
+            // attempt move
+            game.game().makeMove(command.getMove());
+
+            // check game status
+            ChessGame.TeamColor nextTurn = game.game().getTeamTurn();
+            String gameStatusMessage = null;
+            if (game.game().isInCheckmate(nextTurn)) {
+                game.game().setGameOver(true);
+                gameStatusMessage = "Game ends by checkmate" + "\n ----- " + auth.username() + " has won the game -----";
+            } else if (game.game().isInStalemate(nextTurn)) {
+                game.game().setGameOver(true);
+                gameStatusMessage = "Game ends by stalemate. There are no winners only losers.";
+            } else if (game.game().isInCheck(nextTurn)) {
+                gameStatusMessage = nextTurn + " is in check";
+            }
+
+            // update game
+            gameDAO.replaceGame(game);
+
+            // notify load game
+            LoadGameMessage loadGameMessage = new LoadGameMessage(game.game());
+            connections.broadcastAll(command.getGameID(), loadGameMessage);
+
+            // notify move
+            String moveMsg = auth.username() + " made " + command.getMove() + " move";
+            NotificationMessage notificationMoveMessage = new NotificationMessage(moveMsg);
+            connections.broadcastAll(command.getGameID(), connection, notificationMoveMessage);
+
+            // notify game status
+            if (gameStatusMessage != null) {
+                NotificationMessage notificationStatusMessage = new NotificationMessage(gameStatusMessage);
+                connections.broadcastAll(command.getGameID(), notificationStatusMessage);
+            }
+
+        } catch (DataAccessException exception) {
+            connections.sendOne(connection, new ErrorMessage("Error: Database failure"));
+        } catch (InvalidMoveException exception) {
+            connections.sendOne(connection, new ErrorMessage("Error: Invalid Move"));
+        }
     }
 
     // LEAVE GAME
@@ -201,6 +280,12 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
             connections.sendOne(connection,
                     new ErrorMessage("Error: Database failure"));
         }
+    }
+
+    public enum ConnectionType {
+        WHITE_PLAYER,
+        BLACK_PLAYER,
+        OBSERVER
     }
 
     public ConnectionType findPlayerConnectionType (AuthData auth, GameData game) {
