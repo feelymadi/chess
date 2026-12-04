@@ -14,6 +14,7 @@ public class ChessGame {
     // variable for turn keeping (0 = white)
     int turn;
     ChessBoard board;
+    public boolean isGameOver = false;
 
     public ChessGame() {
         this.turn = 0;
@@ -296,6 +297,14 @@ public class ChessGame {
         }
         // in check
         return false;
+    }
+
+    public boolean isGameOver() {
+        return isGameOver;
+    }
+
+    public void setGameOver(boolean bool) {
+        this.isGameOver = bool;
     }
 
     /**

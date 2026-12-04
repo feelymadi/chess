@@ -148,6 +148,61 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         }
     }
 
+    // RESIGN FROM GAME
+    private void resign(UserGameCommand command, Connection connection) {
+        try {
+            // validate auth token
+            AuthData auth = authDAO.getAuth(command.getAuthToken());
+            if (auth == null) {
+                connections.sendOne(connection, new ErrorMessage("Error: Unauthorized"));
+                return;
+            }
+
+            // retrieve game
+            GameData game = gameDAO.getGame(command.getGameID());
+            if (game == null) {
+                connections.sendOne(connection, new ErrorMessage("Error: Game does not exist"));
+                return;
+            }
+
+            // find player role
+            ConnectionType connectionType = findPlayerConnectionType (auth, game);
+
+            // check for observer
+            if (connectionType == ConnectionType.OBSERVER) {
+                connections.sendOne(connection,
+                        new ErrorMessage("Error: Observers cannot resign"));
+                return;
+            }
+
+            // check game state
+            if (game.game().isGameOver()) {
+                connections.sendOne(connection,
+                        new ErrorMessage("Error: Game Already Over"));
+                return;
+            }
+
+            // set game state
+            game.game().setGameOver(true);
+            gameDAO.replaceGame(game);
+
+            // notify
+            String username = auth.username();
+            String connectionMessage = username + " has resigned";
+            if (connectionType == ConnectionType.BLACK_PLAYER && game.whiteUsername() != null){
+                connectionMessage += "\n ----- " + game.whiteUsername() + " has won the game -----";
+            } else if (connectionType == ConnectionType.WHITE_PLAYER && game.blackUsername() != null) {
+                connectionMessage += "\n ----- " + game.blackUsername() + " has won the game -----";
+            }
+            NotificationMessage notificationMessage = new NotificationMessage(connectionMessage);
+            connections.broadcastAll(command.getGameID(), notificationMessage);
+
+        } catch (DataAccessException exception) {
+            connections.sendOne(connection,
+                    new ErrorMessage("Error: Database failure"));
+        }
+    }
+
     public ConnectionType findPlayerConnectionType (AuthData auth, GameData game) {
         String username = auth.username();
         if (Objects.equals(game.whiteUsername(), username)) {
