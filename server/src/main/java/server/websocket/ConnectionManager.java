@@ -9,6 +9,8 @@ import websocket.messages.ServerMessage;
 import com.google.gson.Gson;
 import java.util.Set;
 
+import static java.lang.System.in;
+
 /**
  * Tracks which player is on which game and broadcasts notifications to them.
  * Broadcasting is best effort: a failed connection is dropped and never stops the others.
@@ -24,9 +26,13 @@ public class ConnectionManager {
         games.get(gameID).add(connection);
     }
 
-    /**
-     * @return the visitor's name, or null if the connection never entered
-     */
+    public void remove(Connection con) {
+        for (Set<Connection> connections : games.values()) {
+            connections.remove(con);
+        }
+    }
+
+    // remove specific connection by game
     public void remove(Integer gameID, Connection connection) {
         if (games.containsKey(gameID)) {
             games.get(gameID).remove(connection);

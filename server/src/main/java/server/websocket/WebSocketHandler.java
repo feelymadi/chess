@@ -12,12 +12,8 @@ import model.GameData;
 import websocket.commands.UserGameCommand;
 import websocket.commands.MakeMoveCommand;
 import websocket.messages.*;
-
-import javax.xml.crypto.Data;
-
 import java.util.Objects;
 
-import static websocket.commands.UserGameCommand.CommandType.*;
 
 public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsCloseHandler {
 
@@ -302,13 +298,8 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
     @Override
     public void handleClose(WsCloseContext ctx) {
         System.out.println("Websocket closed");
-        leave(new SessionConnection(ctx.session));
+        var connection = new SessionConnection(ctx.session);
+        connections.remove(connection);
     }
-
-
-    private void makeNoise(String message) {
-        connections.broadcastAll(new Notification(Notification.Type.NOISE, message));
-    }
-
 
 }
