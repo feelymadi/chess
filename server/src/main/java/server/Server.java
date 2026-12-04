@@ -13,6 +13,9 @@ import service.exceptions.AlreadyTakenException;
 import service.exceptions.BadRequestException;
 import service.exceptions.UnauthorizedException;
 
+import server.websocket.ConnectionManager;
+import server.websocket.WebSocketHandler;
+
 import java.util.Map;
 
 public class Server {
@@ -46,6 +49,10 @@ public class Server {
         userService = new UserService(userDAO, authDAO);
         gameService = new GameService(authDAO, gameDAO);
 
+        // initialize websocket
+        ConnectionManager connections = new ConnectionManager();
+        WebSocketHandler webSocketHandler = new WebSocketHandler(connections, authDAO, gameDAO);
+
         // routes
         javalin.post("/user", this::register);
         javalin.post("/session", this::login);
@@ -54,7 +61,11 @@ public class Server {
         javalin.get("/game", this::listGames);
         javalin.put("/game", this::joinGame);
         javalin.delete("/db", this::clear);
-
+        javalin.ws("/ws", ws -> {
+            ws.onConnect(webSocketHandler);
+            ws.onMessage(webSocketHandler);
+            ws.onClose(webSocketHandler);
+        });
 
         // exception handlers
         javalin.exception(BadRequestException.class, (e, ctx) ->
