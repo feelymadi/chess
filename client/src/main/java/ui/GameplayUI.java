@@ -78,12 +78,66 @@ public class GameplayUI implements ServerMessageObserver {
         }
     }
 
+    private void leave() throws ResponseException {
+        webSocket.leave(authToken, gameID);
+        webSocket.close();
+        running = false;
+    }
+
+    private void makeMove(String[] inputs) throws ResponseException {
+        if (inputs.length != 3) {
+            System.out.println("You didn't provide the correct inputs to create a game," +
+                    "please try again in this format \n move <START> <END>");
+            return;
+        }
+
+        try {
+            ChessPosition start = parsePosition(inputs[1]);
+            ChessPosition end = parsePosition(inputs[2]);
+            ChessMove move = new ChessMove(start, end, null);
+            webSocket.makeMove(authToken, gameID, move);
+        } catch (IllegalArgumentException e) {
+            System.out.println(e.getMessage());
+        }
+
+    }
+
+    private void resign() throws ResponseException {
+        webSocket.resign(authToken, gameID);
+        webSocket.close();
+        running = false;
+    }
+
     private void redrawBoard() {
         ChessGame.TeamColor perspective = playerColor;
         if (perspective == null) {
             perspective = ChessGame.TeamColor.WHITE;
         }
         drawer.drawBoard(game.getBoard(), perspective);
+    }
+
+    private ChessPosition parsePosition(String input) {
+        input = input.toLowerCase();
+
+        if (!input.matches("[a-h][1-8]")) {
+            throw new IllegalArgumentException("Invalid chess position.");
+        }
+
+        int column;
+        int row = Integer.parseInt(input.substring(1, 2));
+
+        switch (input.substring(0, 1)) {
+            case "a" -> {column = 1;}
+            case "b" -> {column = 2;}
+            case "c" -> {column = 3;}
+            case "d" -> {column = 4;}
+            case "e" -> {column = 5;}
+            case "f" -> {column = 6;}
+            case "g" -> {column = 7;}
+            case "h" -> {column = 8;}
+        }
+
+        return new ChessPosition(row, column);
     }
 
     private static final String GAME_HELP_MENU = """
