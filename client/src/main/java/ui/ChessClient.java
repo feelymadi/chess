@@ -235,10 +235,10 @@ public class ChessClient {
                 ChessBoardDrawer drawer = new ChessBoardDrawer();
 
                 if (playerColor.equals("WHITE")){
-                    drawer.drawBoard(game.getBoard(), ChessGame.TeamColor.WHITE);
+                    drawer.drawBoard(game.getBoard(), ChessGame.TeamColor.WHITE, null);
                     return new StateAuthRecord(State.IN_GAME, authToken);
                 } else {
-                    drawer.drawBoard(game.getBoard(), ChessGame.TeamColor.BLACK);
+                    drawer.drawBoard(game.getBoard(), ChessGame.TeamColor.BLACK, null);
                     return new StateAuthRecord(State.IN_GAME, authToken);
                 }
 
@@ -275,7 +275,7 @@ public class ChessClient {
                 ChessBoardDrawer drawer = new ChessBoardDrawer();
 
                 // draw board
-                drawer.drawBoard(game.getBoard(), ChessGame.TeamColor.WHITE);
+                drawer.drawBoard(game.getBoard(), ChessGame.TeamColor.WHITE, null);
 
             } catch (NumberFormatException | IndexOutOfBoundsException e) {
                 System.out.println("Invalid game number. " +

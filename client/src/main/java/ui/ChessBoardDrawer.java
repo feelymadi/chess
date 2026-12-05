@@ -5,16 +5,22 @@ import chess.ChessGame;
 import chess.ChessPiece;
 import chess.ChessPosition;
 
+import java.util.Set;
+
 public class ChessBoardDrawer {
 
-    public void drawBoard(ChessBoard board, ChessGame.TeamColor teamColor) {
+    public void drawBoard(ChessBoard board, ChessGame.TeamColor teamColor, Set<ChessPosition> endPositions) {
         // WHITE
         if (teamColor == ChessGame.TeamColor.WHITE){
             System.out.println("    a  b  c  d  e  f  g  h");
             for (int row = 8; row >= 1; row--) {
                 System.out.print(" " + row + " ");
                 for (int col = 1; col <= 8; col++) {
-                    drawSquare(board, row, col);
+                    if (endPositions != null) {
+                        drawHighlightedSquare(board, row, col, endPositions);
+                    } else {
+                        drawSquare(board, row, col);
+                    }
                 }
                 System.out.print(" " + row + " ");
                 System.out.println();
@@ -26,7 +32,11 @@ public class ChessBoardDrawer {
             for (int row = 1; row <= 8; row++) {
                 System.out.print(" " + row + " ");
                 for (int col = 8; col >= 1; col--) {
-                    drawSquare(board, row, col);
+                    if (endPositions != null) {
+                        drawHighlightedSquare(board, row, col, endPositions);
+                    } else {
+                        drawSquare(board, row, col);
+                    }
                 }
                 System.out.print(" " + row + " ");
                 System.out.println();
@@ -60,6 +70,44 @@ public class ChessBoardDrawer {
         } else {
             System.out.print(
                     EscapeSequences.SET_BG_COLOR_WHITE +
+                            textColor +
+                            choosePiece(piece) +
+                            EscapeSequences.RESET_TEXT_COLOR +
+                            EscapeSequences.RESET_BG_COLOR
+            );
+        }
+    }
+
+    private void drawHighlightedSquare(ChessBoard board, int row, int col, Set<ChessPosition> endPositions) {
+        ChessPosition position = new ChessPosition(row, col);
+
+        if (endPositions == null || !endPositions.contains(position)) {
+            drawSquare(board, row, col);
+            return;
+        }
+
+        String textColor = EscapeSequences.RESET_TEXT_COLOR;
+
+        ChessPiece piece = board.getPiece(position);
+        if (piece != null) {
+            if (piece.getTeamColor() == ChessGame.TeamColor.WHITE) {
+                textColor = EscapeSequences.SET_TEXT_COLOR_RED;
+            } else {
+                textColor = EscapeSequences.SET_TEXT_COLOR_BLUE;
+            }
+        }
+
+        if ((row + col) % 2 == 0) {
+            System.out.print(
+                    EscapeSequences.SET_BG_COLOR_DARK_GREEN +
+                            textColor +
+                            choosePiece(piece) +
+                            EscapeSequences.RESET_TEXT_COLOR +
+                            EscapeSequences.RESET_BG_COLOR
+            );
+        } else {
+            System.out.print(
+                    EscapeSequences.SET_BG_COLOR_GREEN +
                             textColor +
                             choosePiece(piece) +
                             EscapeSequences.RESET_TEXT_COLOR +

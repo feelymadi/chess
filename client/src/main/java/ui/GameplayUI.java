@@ -5,7 +5,11 @@ import client.ResponseException;
 import client.WebSocketFacade;
 import client.ServerMessageObserver;
 import websocket.messages.*;
+
+import java.util.Collection;
+import java.util.HashSet;
 import java.util.Scanner;
+import java.util.Set;
 
 import static ui.ChessClient.formated;
 
@@ -83,7 +87,7 @@ public class GameplayUI implements ServerMessageObserver {
         if (perspective == null) {
             perspective = ChessGame.TeamColor.WHITE;
         }
-        drawer.drawBoard(game.getBoard(), perspective);
+        drawer.drawBoard(game.getBoard(), perspective, null);
     }
 
     private void leave() throws ResponseException {
@@ -95,7 +99,7 @@ public class GameplayUI implements ServerMessageObserver {
     private void makeMove(String[] inputs, Scanner scanner) throws ResponseException {
         if (inputs.length != 3) {
             System.out.println("You didn't provide the correct inputs to make a move,\n" +
-                    "please try again in this format \n move <START> <END>");
+                    "please try again in this format \nmove <START> <END>");
             return;
         }
 
@@ -121,6 +125,38 @@ public class GameplayUI implements ServerMessageObserver {
         running = false;
     }
 
+    private void highlight(String[] inputs){
+        if (inputs.length != 2) {
+            System.out.println("You didn't provide the correct inputs to make a move,\n" +
+                    "please try again in this format \nhighlight <POSITION>");
+            return;
+        }
+
+        try {
+            // validate
+            ChessPosition position = parsePosition(inputs[1]);
+            Collection<ChessMove> moves = game.validMoves(position);
+            if (moves == null) {
+                System.out.println("No piece at that position.");
+                return;
+            }
+
+            // render highlight board
+            Set<ChessPosition> ends = new HashSet<>();
+            for (ChessMove move : moves) {
+                ends.add(move.getEndPosition());
+            }
+            ChessGame.TeamColor perspective = playerColor;
+            if (perspective == null) {
+                perspective = ChessGame.TeamColor.WHITE;
+            }
+            drawer.drawBoard(game.getBoard(), perspective, ends);
+
+        } catch (IllegalArgumentException e) {
+            System.out.println(e.getMessage());
+        }
+    }
+
 
 
     private ChessPosition parsePosition(String input) {
@@ -142,6 +178,7 @@ public class GameplayUI implements ServerMessageObserver {
             case "f" -> {column = 6;}
             case "g" -> {column = 7;}
             case "h" -> {column = 8;}
+            default -> column = 0;
         }
 
         return new ChessPosition(row, column);
