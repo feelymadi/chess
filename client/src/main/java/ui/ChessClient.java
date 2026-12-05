@@ -19,16 +19,13 @@ public class ChessClient {
         System.out.print("Welcome to CHESS! type Help to get started.\n");
         String authToken = null;
         State state = State.SIGNED_OUT;
-
         while (true) {
             // INPUT
             System.out.print("<<" + state + ">> ");
             String[] inputs = scanner.nextLine().trim().split("\\s+");
             String command = formated(inputs[0]);
-
             // bad command check
-            if (Arrays.asList(validInputs).contains(command)) {
-
+            if (Arrays.asList(ValidInputs).contains(command)) {
                 // REGISTER REQUEST
                 if (command.equals("register") && state == State.SIGNED_OUT) {
                     StateAuthRecord result = registerRequest(facade, inputs);
@@ -38,7 +35,6 @@ public class ChessClient {
                     System.out.println("You are already logged in. " +
                             "Please sign out before attempting to register.\n");
                 }
-
                 // LOGIN REQUEST
                 if (command.equals("login") && state == State.SIGNED_OUT) {
                     StateAuthRecord result = loginRequest(facade, inputs);
@@ -47,76 +43,58 @@ public class ChessClient {
                 } else if (command.equals("login") && state == State.SIGNED_IN) {
                     System.out.println("You are already logged in. Please sign out before attempting to login.\n");
                 }
-
                 // CREATE GAME REQUEST
                 if (command.equals("create") && state == State.SIGNED_IN) {
                     createRequest(facade, inputs, authToken);
                 } else if (command.equals("create") && state == State.SIGNED_OUT) {
-                    // state error catch
                     System.out.println("You are logged out. " +
                             "Please login or register before attempting to create a game.\n");
                 }
-
                 // LIST GAMES REQUEST
                 if (command.equals("list") && state == State.SIGNED_IN) {
                     listRequest(facade, authToken);
                 } else if (command.equals("list") && state == State.SIGNED_OUT) {
-                    // state error catch
                     System.out.println("You are logged out. " +
                             "Please login or register before attempting to list games.\n");
                 }
-
                 // PLAY GAME REQUEST
                 if (command.equals("join") && state == State.SIGNED_IN) {
                     StateAuthRecord result = playRequest(facade, inputs, authToken);
                     state = result.state();
                     authToken = result.authToken();
                 } else if (command.equals("join") && state == State.SIGNED_OUT) {
-                    // state error catch
                     System.out.println("You are logged out. " +
                             "Please login or register before attempting to join a game.\n");
                 }
-
                 // OBSERVE GAME REQUEST
                 if (command.equals("observe") && state == State.SIGNED_IN) {
                     observeRequest(facade, inputs, authToken);
-
                 } else if (command.equals("observe") && state == State.SIGNED_OUT) {
-                    // state error catch
                     System.out.println("You are logged out. " +
                             "Please login or register before attempting to observe a game.\n");
                 }
-
                 // LOGOUT REQUEST
                 if (command.equals("logout") && state == State.SIGNED_IN) {
                     StateAuthRecord result = logoutRequest(facade, authToken);
                     state = result.state();
                     authToken = result.authToken();
                 } else if  (command.equals("logout") && state == State.SIGNED_OUT) {
-                    // state error catch
                     System.out.println("You are logged out. " +
                             "Please login or register before attempting logout.");
                 }
-
                 // HELP REQUEST
                 if (command.equals("help") && state == State.SIGNED_OUT) {
-                    System.out.print(signedOutHelpMenu);
+                    System.out.print(SignedOutHelpMenu);
                 } else if  (command.equals("help") && state == State.SIGNED_IN) {
-                    System.out.print(signedInHelpMenu);
+                    System.out.print(SignedInHelpMenu);
                 }
-
                 // CLEAR REQUEST DEBUG ONLY
                 if (command.equals("clear")) {
-                    try {
-                        facade.clearAll();
-                    } catch (ResponseException e) {
-                        System.out.print("cache cleared");
-                    }
+                    try {facade.clearAll();} catch (ResponseException e) {System.out.print("cache cleared");}
                     state = State.SIGNED_OUT;
                     authToken = null;
                     break;
                 }
-
                 // QUIT REQUEST (disregards state)
                 if (command.equals("quit")) {
                     state = State.SIGNED_OUT;
@@ -127,9 +105,9 @@ public class ChessClient {
                 // INVALID COMMAND
                 System.out.print("Please input valid command.\nHELP MENU\n");
                 if (state == State.SIGNED_OUT) {
-                    System.out.print(signedOutHelpMenu);
+                    System.out.print(SignedOutHelpMenu);
                 } else if (state == State.SIGNED_IN) {
-                    System.out.print(signedInHelpMenu);
+                    System.out.print(SignedInHelpMenu);
                 }
             }
         }
@@ -325,15 +303,15 @@ public class ChessClient {
     }
 
 
-    public static final String[] validInputs = {"help", "quit", "login", "register", "logout", "create", "list", "join", "observe", "clear"};
+    public static final String[] ValidInputs = {"help", "quit", "login", "register", "logout", "create", "list", "join", "observe", "clear"};
 
-    public static final String signedOutHelpMenu = """
+    public static final String SignedOutHelpMenu = """
             to create an account - register <USERNAME> <PASSWORD> <EMAIL>
             to login             - login <USERNAME> <PASSWORD>
             to exit application  - quit - exit application
             to see help menu     - help\n""";
 
-    public static final String signedInHelpMenu = """
+    public static final String SignedInHelpMenu = """
             to create a Game     - create <GAMENAME>
             to see list of games - list
             to join a game       - join <ID> [WHITE|BLACK]
