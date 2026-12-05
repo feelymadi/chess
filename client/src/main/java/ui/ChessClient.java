@@ -25,7 +25,7 @@ public class ChessClient {
             String[] inputs = scanner.nextLine().trim().split("\\s+");
             String command = formated(inputs[0]);
             // bad command check
-            if (Arrays.asList(ValidInputs).contains(command)) {
+            if (Arrays.asList(VALID_INPUTS).contains(command)) {
                 // REGISTER REQUEST
                 if (command.equals("register") && state == State.SIGNED_OUT) {
                     StateAuthRecord result = registerRequest(facade, inputs);
@@ -84,9 +84,9 @@ public class ChessClient {
                 }
                 // HELP REQUEST
                 if (command.equals("help") && state == State.SIGNED_OUT) {
-                    System.out.print(SignedOutHelpMenu);
+                    System.out.print(SIGNED_OUT_HELP_MENU);
                 } else if  (command.equals("help") && state == State.SIGNED_IN) {
-                    System.out.print(SignedInHelpMenu);
+                    System.out.print(SIGNED_IN_HELP_MENU);
                 }
                 // CLEAR REQUEST DEBUG ONLY
                 if (command.equals("clear")) {
@@ -105,9 +105,9 @@ public class ChessClient {
                 // INVALID COMMAND
                 System.out.print("Please input valid command.\nHELP MENU\n");
                 if (state == State.SIGNED_OUT) {
-                    System.out.print(SignedOutHelpMenu);
+                    System.out.print(SIGNED_OUT_HELP_MENU);
                 } else if (state == State.SIGNED_IN) {
-                    System.out.print(SignedInHelpMenu);
+                    System.out.print(SIGNED_IN_HELP_MENU);
                 }
             }
         }
@@ -303,19 +303,20 @@ public class ChessClient {
     }
 
 
-    public static final String[] ValidInputs = {"help", "quit", "login", "register", "logout", "create", "list", "join", "observe", "clear"};
+    public static final String[] VALID_INPUTS = {"help", "quit", "login", "register", "logout", "create", "list", "join", "observe", "clear"};
 
-    public static final String SignedOutHelpMenu = """
+    public static final String SIGNED_OUT_HELP_MENU = """
             to create an account - register <USERNAME> <PASSWORD> <EMAIL>
             to login             - login <USERNAME> <PASSWORD>
             to exit application  - quit - exit application
             to see help menu     - help\n""";
 
-    public static final String SignedInHelpMenu = """
+    public static final String SIGNED_IN_HELP_MENU = """
             to create a Game     - create <GAMENAME>
             to see list of games - list
             to join a game       - join <ID> [WHITE|BLACK]
             to observe a game    - observe <ID>
+            
             to logout            - logout
             to exit application  - quit
             to see help menu     - help\n""";

@@ -41,8 +41,7 @@ public class WebSocketFacade extends Endpoint {
     private void handleIncomingMessage(String message) {
         Gson gson = new Gson();
 
-        ServerMessage serverMessage =
-                gson.fromJson(message, ServerMessage.class);
+        ServerMessage serverMessage = gson.fromJson(message, ServerMessage.class);
 
         switch (serverMessage.getServerMessageType()) {
             case LOAD_GAME -> {
