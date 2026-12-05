@@ -96,21 +96,21 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
     private void makeMove(MakeMoveCommand command, Connection connection) {
         try {
             // validate auth token
-            AuthData auth = authDAO.getAuth(command.getAuthToken());
-            if (auth == null) {
+            AuthData authData = authDAO.getAuth(command.getAuthToken());
+            if (authData == null) {
                 connections.sendOne(connection, new ErrorMessage("Error: Unauthorized"));
                 return;
             }
 
             // retrieve game
-            GameData game = gameDAO.getGame(command.getGameID());
-            if (game == null) {
+            GameData gameDAOGame = gameDAO.getGame(command.getGameID());
+            if (gameDAOGame == null) {
                 connections.sendOne(connection, new ErrorMessage("Error: Game does not exist"));
                 return;
             }
 
             // find player role
-            ConnectionType connectionType = findPlayerConnectionType (auth, game);
+            ConnectionType connectionType = findPlayerConnectionType (authData, gameDAOGame);
 
             // check for observer
             if (connectionType == ConnectionType.OBSERVER) {
@@ -120,13 +120,13 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
             }
 
             // check game state
-            if (game.game().isGameOver()) {
+            if (gameDAOGame.game().isGameOver()) {
                 connections.sendOne(connection, new ErrorMessage("Error: Game Already Over. No Moves can be made."));
                 return;
             }
 
             // check turn
-            ChessGame.TeamColor currentTurn = game.game().getTeamTurn();
+            ChessGame.TeamColor currentTurn = gameDAOGame.game().getTeamTurn();
             if (connectionType == ConnectionType.WHITE_PLAYER && currentTurn == ChessGame.TeamColor.BLACK) {
                 connections.sendOne(connection, new ErrorMessage("Error: Moving out of turn"));
                 return;
@@ -136,30 +136,30 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
             }
 
             // attempt move
-            game.game().makeMove(command.getMove());
+            gameDAOGame.game().makeMove(command.getMove());
 
             // check game status
-            ChessGame.TeamColor nextTurn = game.game().getTeamTurn();
+            ChessGame.TeamColor nextTurn = gameDAOGame.game().getTeamTurn();
             String gameStatusMessage = null;
-            if (game.game().isInCheckmate(nextTurn)) {
-                game.game().setGameOver(true);
-                gameStatusMessage = "Game ends by checkmate" + "\n ----- " + auth.username() + " has won the game -----";
-            } else if (game.game().isInStalemate(nextTurn)) {
-                game.game().setGameOver(true);
+            if (gameDAOGame.game().isInCheckmate(nextTurn)) {
+                gameDAOGame.game().setGameOver(true);
+                gameStatusMessage = "Game ends by checkmate" + "\n ----- " + authData.username() + " has won the game -----";
+            } else if (gameDAOGame.game().isInStalemate(nextTurn)) {
+                gameDAOGame.game().setGameOver(true);
                 gameStatusMessage = "Game ends by stalemate. There are no winners only losers.";
-            } else if (game.game().isInCheck(nextTurn)) {
+            } else if (gameDAOGame.game().isInCheck(nextTurn)) {
                 gameStatusMessage = nextTurn + " is in check";
             }
 
             // update game
-            gameDAO.replaceGame(game);
+            gameDAO.replaceGame(gameDAOGame);
 
             // notify load game
-            LoadGameMessage loadGameMessage = new LoadGameMessage(game.game());
+            LoadGameMessage loadGameMessage = new LoadGameMessage(gameDAOGame.game());
             connections.broadcastAll(command.getGameID(), loadGameMessage);
 
             // notify move
-            String moveMsg = auth.username() + " made " + command.getMove() + " move";
+            String moveMsg = authData.username() + " made " + command.getMove() + " move";
             NotificationMessage notificationMoveMessage = new NotificationMessage(moveMsg);
             connections.broadcastAll(command.getGameID(), connection, notificationMoveMessage);
 
