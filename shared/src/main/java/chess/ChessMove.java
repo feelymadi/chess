@@ -22,7 +22,32 @@ public class ChessMove {
 
     @Override
     public String toString() {
-        return start + " => " + end;
+        String startCol = String.valueOf(start.colPosition);
+        String endCol = String.valueOf(end.colPosition);
+        switch (startCol) {
+            case "1" -> {startCol = "a";}
+            case "2" -> {startCol = "b";}
+            case "3" -> {startCol = "c";}
+            case "4" -> {startCol = "d";}
+            case "5" -> {startCol = "e";}
+            case "6" -> {startCol = "f";}
+            case "7" -> {startCol = "g";}
+            case "8" -> {startCol = "h";}
+            default -> startCol = "0";
+        }
+        switch (endCol) {
+            case "1" -> {endCol = "a";}
+            case "2" -> {endCol = "b";}
+            case "3" -> {endCol = "c";}
+            case "4" -> {endCol = "d";}
+            case "5" -> {endCol = "e";}
+            case "6" -> {endCol = "f";}
+            case "7" -> {endCol = "g";}
+            case "8" -> {endCol = "h";}
+            default -> endCol = "0";
+        }
+
+        return startCol + start.rowPosition + " => " + endCol + end.rowPosition;
     }
 
     @Override

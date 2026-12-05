@@ -35,11 +35,12 @@ public class GameplayUI implements ServerMessageObserver {
 
     public void run(Scanner scanner) throws ResponseException {
         webSocket.connect(authToken, gameID);
+        System.out.print("Welcome to game play \nHELP OPTIONS\n");
         System.out.println(GAME_HELP_MENU);
 
         while (running) {
             // parse
-            System.out.print("<<" + State.IN_GAME  + ">> ");
+            printPrompt();
             String[] inputs = scanner.nextLine().trim().split("\\s+");
             try {
                 handleCommand(inputs, scanner);
@@ -57,7 +58,7 @@ public class GameplayUI implements ServerMessageObserver {
             case "redraw" -> redrawBoard();
             case "leave" -> leave();
             case "move" -> makeMove(inputs, scanner);
-            case "resign" -> resign();
+            case "resign" -> resign(scanner);
             case "highlight" -> highlight(inputs);
             default -> System.out.println("Please input valid command.");
         }
@@ -65,6 +66,8 @@ public class GameplayUI implements ServerMessageObserver {
 
     @Override
     public void notify(ServerMessage message) {
+        System.out.println();
+
         switch (message.getServerMessageType()) {
             case LOAD_GAME -> {
                 LoadGameMessage loadGame = (LoadGameMessage) message;
@@ -80,6 +83,8 @@ public class GameplayUI implements ServerMessageObserver {
                 System.out.println(error.getErrorMessage());
             }
         }
+
+        printPrompt();
     }
 
     private void redrawBoard() {
@@ -119,10 +124,20 @@ public class GameplayUI implements ServerMessageObserver {
 
     }
 
-    private void resign() throws ResponseException {
-        webSocket.resign(authToken, gameID);
-        webSocket.close();
-        running = false;
+    private void resign(Scanner scanner) throws ResponseException {
+        if (playerColor == null) {
+            System.out.println("Observers cannot resign.");
+            return;
+        }
+
+        System.out.println("Are you sure you want to resign? (yes/no)");
+        String answer = scanner.nextLine().trim().toLowerCase();
+
+        if (answer.equals("yes")) {
+            webSocket.resign(authToken, gameID);
+        } else {
+            System.out.println("Resignation cancelled.");
+        }
     }
 
     private void highlight(String[] inputs){
@@ -157,7 +172,9 @@ public class GameplayUI implements ServerMessageObserver {
         }
     }
 
-
+    private void printPrompt() {
+        System.out.println("\n<<" + State.IN_GAME + ">>");
+    }
 
     private ChessPosition parsePosition(String input) {
         input = input.toLowerCase();
