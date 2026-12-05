@@ -158,6 +158,7 @@ public class GameplayUI implements ServerMessageObserver {
 
             // render highlight board
             Set<ChessPosition> ends = new HashSet<>();
+            ends.add(position);
             for (ChessMove move : moves) {
                 ends.add(move.getEndPosition());
             }
