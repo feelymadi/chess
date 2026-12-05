@@ -180,28 +180,28 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
     private void leave(UserGameCommand command, Connection connection) {
         try {
             // validate auth token
-            AuthData auth = authDAO.getAuth(command.getAuthToken());
-            if (auth == null) {
-                connections.sendOne(connection, new ErrorMessage("Error: Unauthorized"));
+            AuthData authToken = authDAO.getAuth(command.getAuthToken());
+            if (authToken == null) {
+                connections.sendOne(connection, new ErrorMessage("Error: User Unauthorized"));
                 return;
             }
 
             // retrieve game
-            GameData game = gameDAO.getGame(command.getGameID());
-            if (game == null) {
-                connections.sendOne(connection, new ErrorMessage("Error: Game does not exist"));
+            GameData gameData = gameDAO.getGame(command.getGameID());
+            if (gameData == null) {
+                connections.sendOne(connection, new ErrorMessage("Error: This Game does not exist"));
                 return;
             }
 
             // find player role
-            ConnectionType connectionType = findPlayerConnectionType (auth, game);
+            ConnectionType connectionType = findPlayerConnectionType (authToken, gameData);
 
             // remove player
             if (connectionType == ConnectionType.WHITE_PLAYER) {
-                GameData updatedGame = new GameData(command.getGameID(), null, game.blackUsername(), game.gameName(), game.game());
+                GameData updatedGame = new GameData(command.getGameID(), null, gameData.blackUsername(), gameData.gameName(), gameData.game());
                 gameDAO.replaceGame(updatedGame);
             } else if (connectionType == ConnectionType.BLACK_PLAYER) {
-                GameData updatedGame = new GameData(command.getGameID(), game.whiteUsername(), null, game.gameName(), game.game());
+                GameData updatedGame = new GameData(command.getGameID(), gameData.whiteUsername(), null, gameData.gameName(), gameData.game());
                 gameDAO.replaceGame(updatedGame);
             }
 
@@ -209,7 +209,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
             connections.remove(command.getGameID(), connection);
 
             // notify
-            String username = auth.username();
+            String username = authToken.username();
             String connectionMessage = switch (connectionType) {
                 case WHITE_PLAYER, BLACK_PLAYER -> username + " left the game";
                 case OBSERVER -> username + " stopped observing";
