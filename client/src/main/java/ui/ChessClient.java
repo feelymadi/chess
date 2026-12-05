@@ -59,7 +59,7 @@ public class ChessClient {
                 }
                 // PLAY GAME REQUEST
                 if (command.equals("join") && state == State.SIGNED_IN) {
-                    StateAuthRecord result = playRequest(facade, inputs, authToken);
+                    StateAuthRecord result = playRequest(facade, inputs, authToken, scanner);
                     state = result.state();
                     authToken = result.authToken();
                 } else if (command.equals("join") && state == State.SIGNED_OUT) {
@@ -68,7 +68,7 @@ public class ChessClient {
                 }
                 // OBSERVE GAME REQUEST
                 if (command.equals("observe") && state == State.SIGNED_IN) {
-                    observeRequest(facade, inputs, authToken);
+                    observeRequest(facade, inputs, authToken, scanner);
                 } else if (command.equals("observe") && state == State.SIGNED_OUT) {
                     System.out.println("You are logged out. " +
                             "Please login or register before attempting to observe a game.\n");
@@ -207,7 +207,7 @@ public class ChessClient {
         }
     }
 
-    private static StateAuthRecord playRequest (ServerFacade facade, String[] inputs, String authToken){
+    private static StateAuthRecord playRequest (ServerFacade facade, String[] inputs, String authToken, Scanner scanner){
         if (inputs.length == 3 && (formated(inputs[2]).equals("white") || formated(inputs[2]).equals("black"))) {
 
             // initialize values
@@ -230,17 +230,11 @@ public class ChessClient {
                 // successful game creation
                 facade.playGame(authToken, playerColor, gameID);
 
-                // draw board
-                ChessGame game = new ChessGame();
-                ChessBoardDrawer drawer = new ChessBoardDrawer();
-
-                if (playerColor.equals("WHITE")){
-                    drawer.drawBoard(game.getBoard(), ChessGame.TeamColor.WHITE, null);
-                    return new StateAuthRecord(State.IN_GAME, authToken);
-                } else {
-                    drawer.drawBoard(game.getBoard(), ChessGame.TeamColor.BLACK, null);
-                    return new StateAuthRecord(State.IN_GAME, authToken);
-                }
+                // in game
+                ChessGame.TeamColor perspective = ChessGame.TeamColor.valueOf(playerColor);
+                GameplayUI gameplay = new GameplayUI(authToken, gameID, perspective);
+                gameplay.run(scanner);
+                return new StateAuthRecord(State.SIGNED_IN, authToken);
 
             } catch (NumberFormatException | IndexOutOfBoundsException e) {
                 System.out.println("Invalid game number. " +
@@ -260,7 +254,7 @@ public class ChessClient {
         }
     }
 
-    private static void observeRequest (ServerFacade facade, String[] inputs, String authToken){
+    private static void observeRequest (ServerFacade facade, String[] inputs, String authToken, Scanner scanner){
         if (inputs.length == 2) {
 
             try {
@@ -275,7 +269,8 @@ public class ChessClient {
                 ChessBoardDrawer drawer = new ChessBoardDrawer();
 
                 // draw board
-                drawer.drawBoard(game.getBoard(), ChessGame.TeamColor.WHITE, null);
+                GameplayUI gameplay = new GameplayUI(authToken, gameID, null);
+                gameplay.run(scanner);
 
             } catch (NumberFormatException | IndexOutOfBoundsException e) {
                 System.out.println("Invalid game number. " +
