@@ -38,21 +38,21 @@ public class GameplayUI implements ServerMessageObserver {
             System.out.print("<<" + State.IN_GAME  + ">> ");
             String[] inputs = scanner.nextLine().trim().split("\\s+");
             try {
-                handleCommand(inputs);
+                handleCommand(inputs, scanner);
             } catch (ResponseException e) {
                 System.out.println(e.getMessage());
             }
         }
     }
 
-    private void handleCommand(String[] inputs) throws ResponseException {
+    private void handleCommand(String[] inputs, Scanner scanner) throws ResponseException {
         String command = formated(inputs[0]);
 
         switch (command) {
             case "help" -> System.out.println(GAME_HELP_MENU);
             case "redraw" -> redrawBoard();
             case "leave" -> leave();
-            case "move" -> makeMove(inputs);
+            case "move" -> makeMove(inputs, scanner);
             case "resign" -> resign();
             case "highlight" -> highlight(inputs);
             default -> System.out.println("Please input valid command.");
@@ -78,15 +78,23 @@ public class GameplayUI implements ServerMessageObserver {
         }
     }
 
+    private void redrawBoard() {
+        ChessGame.TeamColor perspective = playerColor;
+        if (perspective == null) {
+            perspective = ChessGame.TeamColor.WHITE;
+        }
+        drawer.drawBoard(game.getBoard(), perspective);
+    }
+
     private void leave() throws ResponseException {
         webSocket.leave(authToken, gameID);
         webSocket.close();
         running = false;
     }
 
-    private void makeMove(String[] inputs) throws ResponseException {
+    private void makeMove(String[] inputs, Scanner scanner) throws ResponseException {
         if (inputs.length != 3) {
-            System.out.println("You didn't provide the correct inputs to create a game," +
+            System.out.println("You didn't provide the correct inputs to make a move,\n" +
                     "please try again in this format \n move <START> <END>");
             return;
         }
@@ -94,7 +102,12 @@ public class GameplayUI implements ServerMessageObserver {
         try {
             ChessPosition start = parsePosition(inputs[1]);
             ChessPosition end = parsePosition(inputs[2]);
-            ChessMove move = new ChessMove(start, end, null);
+            ChessPiece.PieceType promotion = null;
+            if (needsPromotion(start, end)) {
+                System.out.print("Would you like to promote to (queen, rook, bishop or knight): ");
+                promotion = parsePromotion(scanner.nextLine().trim());
+            }
+            ChessMove move = new ChessMove(start, end, promotion);
             webSocket.makeMove(authToken, gameID, move);
         } catch (IllegalArgumentException e) {
             System.out.println(e.getMessage());
@@ -108,13 +121,7 @@ public class GameplayUI implements ServerMessageObserver {
         running = false;
     }
 
-    private void redrawBoard() {
-        ChessGame.TeamColor perspective = playerColor;
-        if (perspective == null) {
-            perspective = ChessGame.TeamColor.WHITE;
-        }
-        drawer.drawBoard(game.getBoard(), perspective);
-    }
+
 
     private ChessPosition parsePosition(String input) {
         input = input.toLowerCase();
@@ -138,6 +145,31 @@ public class GameplayUI implements ServerMessageObserver {
         }
 
         return new ChessPosition(row, column);
+    }
+
+    private boolean needsPromotion(ChessPosition start, ChessPosition end) {
+        ChessPiece piece = game.getBoard().getPiece(start);
+
+        if (piece == null || piece.getPieceType() != ChessPiece.PieceType.PAWN) {
+            return false;
+        }
+
+        if (piece.getTeamColor() == ChessGame.TeamColor.WHITE) {
+            return end.getRow() == 8;
+        }
+
+        return end.getRow() == 1;
+    }
+
+    private ChessPiece.PieceType parsePromotion(String input) {
+        return switch (input.toLowerCase().trim()) {
+            case "queen" -> ChessPiece.PieceType.QUEEN;
+            case "rook" -> ChessPiece.PieceType.ROOK;
+            case "bishop" -> ChessPiece.PieceType.BISHOP;
+            case "knight" -> ChessPiece.PieceType.KNIGHT;
+            default -> throw new IllegalArgumentException(
+                    "Invalid promotion piece.");
+        };
     }
 
     private static final String GAME_HELP_MENU = """
